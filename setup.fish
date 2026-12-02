@@ -46,7 +46,7 @@ function __forge_fish_setup_install --argument-names source target mode force dr
 
     mkdir -p "$target_dir"; or return 1
 
-    if test -L "$target"
+    if test "$mode" = symlink; and test -L "$target"
         set -l existing (readlink "$target")
         if test "$existing" = "$source"
             printf 'up-to-date: %s\n' $target
@@ -118,7 +118,7 @@ if test -z "$script_path"
     exit 1
 end
 
-set -l repo_root (path dirname "$script_path")
+set -l repo_root (path resolve (path dirname "$script_path"))
 set -l conf_src "$repo_root/.config/fish/conf.d/forge.fish"
 set -l comp_src "$repo_root/.config/fish/completions/forge.fish"
 set -l conf_dst "$target_root/conf.d/forge.fish"

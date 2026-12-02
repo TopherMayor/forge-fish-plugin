@@ -49,18 +49,28 @@ jobs:
           export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
           mkdir -p "$HOME"
           target="$XDG_CONFIG_HOME/fish"
+          repo="$PWD"
 
           fish setup.fish --help
           fish setup.fish --dry-run --target-dir "$target"
           test ! -e "$target/conf.d/forge.fish"
 
-          fish setup.fish --target-dir "$target"
-          test -L "$target/conf.d/forge.fish"
-          test -L "$target/completions/forge.fish"
-          fish setup.fish --target-dir "$target" | grep -q '^up-to-date:'
+          # Install the way the README does it: relative path from the repo root.
+          ./setup.fish --target-dir "$target"
+          for f in conf.d/forge.fish completions/forge.fish; do
+            test -L "$target/$f"
+            test "$(readlink -f "$target/$f")" = "$repo/.config/fish/$f"
+          done
+          out="$(./setup.fish --target-dir "$target")"
+          test "$(printf '%s\n' "$out" | grep -c '^up-to-date:')" -eq 2
 
-          fish setup.fish --copy --force --target-dir "$target"
-          test -f "$target/conf.d/forge.fish" && test ! -L "$target/conf.d/forge.fish"
+          # From another directory, convert the symlinks into copies.
+          (cd "$RUNNER_TEMP" && fish "$repo/setup.fish" --copy --force --target-dir "$target")
+          for f in conf.d/forge.fish completions/forge.fish; do
+            test -f "$target/$f"
+            test ! -L "$target/$f"
+            cmp "$target/$f" "$repo/.config/fish/$f"
+          done
 
           # A fresh interactive fish picks the plugin up from conf.d on its own.
           PATH="$PWD/tests/bin:$PATH" fish --interactive \

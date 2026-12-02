@@ -91,6 +91,21 @@ for key in enter ctrl-j tab ctrl-v
 end
 
 # 5. Completions resolve through the stub CLI.
+# Completion helpers run inside `complete -C`, whose stderr is not the caller's,
+# so call each helper directly to catch runtime errors in it.
+for fn in (functions --all | string match '__forge_complete_*')
+    set -l errfile (mktemp)
+    $fn >/dev/null 2>$errfile
+    __smoke_expect_no_stderr "running $fn" $errfile
+    command rm -f $errfile
+end
+
+if test "$(__forge_complete_provider_targets | string match 'smoke-one*')" = (printf 'smoke-one\tSmokeOne (api.example.test) [yes]')
+    __smoke_pass 'provider targets parse id, name, host and login state'
+else
+    __smoke_fail "provider targets parsed wrongly: $(__forge_complete_provider_targets)"
+end
+
 function __smoke_expect_completion --argument-names cmdline expected
     set -l errfile (mktemp)
     set -l candidates (complete -C "$cmdline" 2>$errfile | string replace -r '\t.*' '')
