@@ -22,14 +22,22 @@ Thank you for helping improve the Forge Fish Plugin.
    fish -n .config/fish/completions/forge.fish
    ```
 
-4. Run the setup script in dry-run mode if you changed it:
+4. Run the smoke test, which loads the plugin in a clean interactive fish with a stub `forge` CLI:
+
+   ```fish
+   env HOME=(mktemp -d) fish --no-config --interactive tests/smoke.fish </dev/null
+   ```
+
+   CI runs the syntax check, this smoke test and a setup install on every pull request.
+
+5. Run the setup script in dry-run mode if you changed it:
 
    ```fish
    ./setup.fish --dry-run
    ```
 
-5. Review `git status` and the diff.
-6. Open a pull request against `main`.
+6. Review `git status` and the diff.
+7. Open a pull request against `main`.
 
 ## Guidelines
 

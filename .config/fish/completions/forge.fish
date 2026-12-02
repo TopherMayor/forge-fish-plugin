@@ -17,16 +17,16 @@ function __forge_complete_provider_targets
             set host $fields[3]
         end
 
-        set -l status ""
+        set -l logged_in ""
         if test (count $fields) -ge 4; and test "$fields[4]" = "[yes]"
-            set status ' [yes]'
+            set logged_in ' [yes]'
         end
 
         set -l desc $name
         if test -n "$host"; and test "$host" != "[empty]"
             set desc "$desc ($host)"
         end
-        set desc "$desc$status"
+        set desc "$desc$logged_in"
         printf '%s\t%s\n' $id $desc
     end
 end

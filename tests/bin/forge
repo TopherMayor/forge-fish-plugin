@@ -1,0 +1,30 @@
+#!/bin/sh
+# Minimal stand-in for the forge CLI, used only by tests/smoke.fish.
+# It prints fixed output for the commands the completions call and
+# never touches the network or any real Forge state.
+case "$*" in
+    "--help")
+        printf '%s\n' \
+            'Usage: forge [OPTIONS] [COMMAND]' \
+            '' \
+            'Commands:' \
+            '  info          Print session information' \
+            '  provider      Manage API provider authentication' \
+            '  conversation  Manage conversation history' \
+            ''
+        ;;
+    "list provider --porcelain")
+        printf '%s\n' \
+            'NAME       ID          HOST              LOGGED IN' \
+            'SmokeOne   smoke-one   api.example.test  [yes]' \
+            'SmokeTwo   smoke-two   [empty]           [no]'
+        ;;
+    "list commands --porcelain")
+        printf '%s\n' \
+            'COMMAND    TYPE    DESCRIPTION' \
+            'new        AGENT   Start a new conversation'
+        ;;
+    *)
+        exit 0
+        ;;
+esac
