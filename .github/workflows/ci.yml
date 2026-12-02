@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fish:
+    name: fish syntax and smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install fish 4
+        run: |
+          sudo add-apt-repository --yes ppa:fish-shell/release-4
+          sudo apt-get update
+          sudo apt-get install --yes fish
+          fish --version
+
+      - name: Syntax check every .fish file
+        run: |
+          status=0
+          while IFS= read -r -d '' file; do
+            if fish --no-execute "$file"; then
+              echo "ok: $file"
+            else
+              echo "::error file=${file#./}::fish --no-execute failed"
+              status=1
+            fi
+          done < <(find . -path ./.git -prune -o -name '*.fish' -type f -print0)
+          exit "$status"
+
+      - name: Smoke test (load plugin in a clean interactive fish)
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+          fish --no-config --interactive tests/smoke.fish </dev/null
+
+      - name: Setup script installs into a clean config root
+        run: |
+          export HOME="$RUNNER_TEMP/setup-home"
+          export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
+          mkdir -p "$HOME"
+          target="$XDG_CONFIG_HOME/fish"
+
+          fish setup.fish --help
+          fish setup.fish --dry-run --target-dir "$target"
+          test ! -e "$target/conf.d/forge.fish"
+
+          fish setup.fish --target-dir "$target"
+          test -L "$target/conf.d/forge.fish"
+          test -L "$target/completions/forge.fish"
+          fish setup.fish --target-dir "$target" | grep -q '^up-to-date:'
+
+          fish setup.fish --copy --force --target-dir "$target"
+          test -f "$target/conf.d/forge.fish" && test ! -L "$target/conf.d/forge.fish"
+
+          # A fresh interactive fish picks the plugin up from conf.d on its own.
+          PATH="$PWD/tests/bin:$PATH" fish --interactive \
+            -c 'set -q _FORGE_PLUGIN_LOADED; and functions -q __forge_accept_line; and complete -C "forge provider " | string match -q "login*"' \
+            </dev/null
